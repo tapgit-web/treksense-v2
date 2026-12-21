@@ -19,6 +19,32 @@ const telemetryLogSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       required: true,
     },
+    approvalStatus: {
+      type: String,
+      enum: ['pending', 'reviewed', 'approved'],
+      default: 'pending',
+      index: true,
+    },
+    reviewedBy: {
+      type: String,
+      default: '',
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
+    },
+    approvedBy: {
+      type: String,
+      default: '',
+    },
+    approvedAt: {
+      type: Date,
+      default: null,
+    },
+    approvalNotes: {
+      type: String,
+      default: '',
+    },
   },
   {
     timestamps: false,

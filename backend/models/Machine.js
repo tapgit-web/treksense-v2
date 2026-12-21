@@ -52,6 +52,10 @@ const machineSchema = new mongoose.Schema(
       of: String, // e.g. { "bottle_count": "Main Bottle Counter", "chiller": "Inlet Temp" }
       default: {},
     },
+    channelConfig: {
+      type: mongoose.Schema.Types.Mixed, // { [key]: { unit, decimals, dataType, min, max } }
+      default: {},
+    },
     alertRules: {
       type: Map,
       of: new mongoose.Schema(

@@ -1,110 +1,96 @@
-import React, { useState, useEffect } from 'react'
-import { Navigate } from 'react-router-dom'
-import { doSignInWithEmailAndPassword, doSignOut } from '../../../services/auth'
-import { useAuth } from '../../../contexts/authContext'
+import React, { useState } from 'react';
+import { Navigate } from 'react-router-dom';
+import { doSignInWithEmailAndPassword } from '../../../services/auth';
+import { useAuth } from '../../../contexts/authContext';
 
 const Login = () => {
-    const { userLoggedIn } = useAuth()
+  const { userLoggedIn } = useAuth();
 
-    const [email, setEmail] = useState('')
-    const [password, setPassword] = useState('')
-    const [isSigningIn, setIsSigningIn] = useState(false)
-    const [errorMessage, setErrorMessage] = useState('')
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
-    // 🔒 Auto sign out on tab close
-   useEffect(() => {
-    const handleTabClose = () => {
-        doSignOut()
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    if (!isSigningIn) {
+      setIsSigningIn(true);
+      try {
+        await doSignInWithEmailAndPassword(email, password);
+      } catch (error) {
+        console.error('Sign in failed:', error);
+        setErrorMessage(error.message || 'Authentication failed. Check credentials.');
+        setIsSigningIn(false);
+      }
     }
+  };
 
-    window.addEventListener('beforeunload', handleTabClose)
+  return (
+    <div className="min-h-screen w-full bg-[#F0F2F5] flex items-center justify-center px-4">
+      {userLoggedIn && <Navigate to="/home" replace={true} />}
 
-    return () => {
-        window.removeEventListener('beforeunload', handleTabClose)
-    }
-}, [])
-
-
-    const onSubmit = async (e) => {
-        e.preventDefault()
-        setErrorMessage('')
-        if (!isSigningIn) {
-            setIsSigningIn(true)
-            try {
-                await doSignInWithEmailAndPassword(email, password)
-            } catch (error) {
-                console.error("Sign in failed:", error)
-                if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-                    setErrorMessage('Invalid email or password. Please check your credentials.')
-                } else if (error.code === 'auth/too-many-requests') {
-                    setErrorMessage('Too many failed attempts. Please wait a moment and try again.')
-                } else {
-                    setErrorMessage(error.message || 'Login failed. Please try again.')
-                }
-                setIsSigningIn(false)
-            }
-        }
-    }
-
-    return (
-        <div>
-            {userLoggedIn && (<Navigate to={'/home'} replace={true} />)}
-
-            <main className="w-full h-screen flex self-center place-content-center place-items-center">
-                <div className="w-96 text-gray-600 space-y-5 p-4 shadow-xl border rounded-xl">
-                    <div className="text-center">
-                        <div className="mt-2">
-                            <h3 className="text-gray-800 text-xl font-semibold sm:text-2xl">Welcome Back</h3>
-                        </div>
-                    </div>
-                    <form
-                        onSubmit={onSubmit}
-                        className="space-y-5"
-                    >
-                        <div>
-                            <label className="text-sm text-gray-600 font-bold">
-                                Email
-                            </label>
-                            <input
-                                type="email"
-                                autoComplete='email'
-                                required
-                                value={email} onChange={(e) => { setEmail(e.target.value) }}
-                                className="w-full mt-2 px-3 py-2 text-gray-500 bg-transparent outline-none border focus:border-indigo-600 shadow-sm rounded-lg transition duration-300"
-                            />
-                        </div>
-
-
-                        <div>
-                            <label className="text-sm text-gray-600 font-bold">
-                                Password
-                            </label>
-                            <input
-                                type="password"
-                                autoComplete='current-password'
-                                required
-                                value={password} onChange={(e) => { setPassword(e.target.value) }}
-                                className="w-full mt-2 px-3 py-2 text-gray-500 bg-transparent outline-none border focus:border-indigo-600 shadow-sm rounded-lg transition duration-300"
-                            />
-                        </div>
-
-                        {errorMessage && (
-                            <span className='text-red-600 font-bold'>{errorMessage}</span>
-                        )}
-
-                        <button
-                            type="submit"
-                            disabled={isSigningIn}
-                            className={`w-full px-4 py-2 text-white font-medium rounded-lg ${isSigningIn ? 'bg-gray-300 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 hover:shadow-xl transition duration-300'}`}
-                        >
-                            {isSigningIn ? 'Signing In...' : 'Sign In'}
-                        </button>
-                    </form>
-                  
-                </div>
-            </main>
+      <main className="w-full max-w-md bg-[#FFFFFF] rounded-lg shadow-lg border border-[#E4E6EB] p-8">
+        <div className="text-center mb-6">
+          <div className="mx-auto w-12 h-12 rounded-lg bg-[#005CB8] text-white font-bold text-xl flex items-center justify-center shadow-sm mb-3">
+            TT
+          </div>
+          <h1 className="text-[22px] font-bold text-[#1C1E21]">
+            Temp<span className="text-[#005CB8]">Trek</span> System Login
+          </h1>
+          <p className="text-[12px] text-[#65676B] mt-1">
+            FDA 21 CFR Part 11 Compliant Cloud Monitoring
+          </p>
         </div>
-    )
-}
 
-export default Login
+        <form onSubmit={onSubmit} className="space-y-5">
+          <div>
+            <label className="block text-[12px] font-bold text-[#1C1E21] mb-1">
+              Username or Email
+            </label>
+            <input
+              type="text"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tapcloud10@gmail.com"
+              className="w-full px-3 py-2.5 text-[13px] bg-[#F0F2F5] text-[#1C1E21] border-0 border-b-2 border-[#005CB8] rounded-t focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[12px] font-bold text-[#1C1E21] mb-1">
+              Password
+            </label>
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••••••"
+              className="w-full px-3 py-2.5 text-[13px] bg-[#F0F2F5] text-[#1C1E21] border-0 border-b-2 border-[#005CB8] rounded-t focus:outline-none"
+            />
+          </div>
+
+          {errorMessage && (
+            <div className="text-[12px] font-bold text-[#D73A49] bg-[#D73A49]/10 px-3 py-2 rounded border border-[#D73A49]/20">
+              {errorMessage}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSigningIn}
+            className="w-full py-2.5 bg-[#005CB8] hover:bg-[#004A94] text-white text-[13px] font-bold tracking-wide rounded transition-colors cursor-pointer disabled:opacity-60"
+          >
+            {isSigningIn ? 'AUTHENTICATING...' : 'AUTHENTICATE'}
+          </button>
+        </form>
+      </main>
+    </div>
+  );
+};
+
+export default Login;

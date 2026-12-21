@@ -16,14 +16,26 @@ const listUsers = async (req, res) => {
 // Create a new user: POST /api/admin/users
 const createUser = async (req, res) => {
   try {
-    const { email, password, role, assignedMachines, allMachines } = req.body;
+    const {
+      email,
+      username,
+      password,
+      role,
+      isSuperAdmin,
+      isActive,
+      mustChangePassword,
+      passwordExpiryDays,
+      permissions,
+      assignedMachines,
+      allMachines,
+    } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    if (password.length < 6) {
-      return res.status(400).json({ error: 'Password must be at least 6 characters long' });
+    if (String(password).length < 12) {
+      return res.status(400).json({ error: 'Password must be at least 12 characters long' });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -38,14 +50,20 @@ const createUser = async (req, res) => {
       ? role
       : ROLES.USER;
 
-    const isAll = Boolean(allMachines || validRole === ROLES.ADMIN);
+    const isAll = Boolean(allMachines || validRole === ROLES.ADMIN || isSuperAdmin);
     const assigned = isAll ? [] : Array.isArray(assignedMachines) ? assignedMachines : [];
 
     const passwordHash = await User.hashPassword(password);
     const newUser = await User.create({
       email: normalizedEmail,
+      username: (username || normalizedEmail.split('@')[0]).trim().toUpperCase(),
       passwordHash,
       role: validRole,
+      isSuperAdmin: Boolean(isSuperAdmin),
+      isActive: isActive !== false,
+      mustChangePassword: mustChangePassword !== false,
+      passwordExpiryDays: Number(passwordExpiryDays) || 90,
+      permissions: { ...User.DEFAULT_PERMISSIONS, ...(permissions || {}) },
       assignedMachines: assigned,
       allMachines: isAll,
     });
@@ -62,7 +80,13 @@ const createUser = async (req, res) => {
       user: {
         id: newUser._id,
         email: newUser.email,
+        username: newUser.username,
         role: newUser.role,
+        isSuperAdmin: newUser.isSuperAdmin,
+        isActive: newUser.isActive,
+        mustChangePassword: newUser.mustChangePassword,
+        passwordExpiryDays: newUser.passwordExpiryDays,
+        permissions: newUser.permissions,
         assignedMachines: newUser.assignedMachines,
         allMachines: newUser.allMachines,
         createdAt: newUser.createdAt,
@@ -78,23 +102,47 @@ const createUser = async (req, res) => {
 const updateUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const { role, assignedMachines, allMachines } = req.body;
+    const {
+      username,
+      role,
+      isSuperAdmin,
+      isActive,
+      mustChangePassword,
+      passwordExpiryDays,
+      permissions,
+      assignedMachines,
+      allMachines,
+    } = req.body;
 
     const user = await User.findById(id);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Protect primary admin from losing admin rights
+    // Protect primary admin from losing admin rights or being deactivated
     if (user.email === DEFAULT_ADMIN_EMAIL && role && role !== ROLES.ADMIN) {
       return res.status(400).json({ error: 'Cannot demote the primary administrator account' });
     }
+    if (user.email === DEFAULT_ADMIN_EMAIL && isActive === false) {
+      return res.status(400).json({ error: 'Cannot deactivate the primary administrator account' });
+    }
 
+    if (username !== undefined) user.username = String(username).trim().toUpperCase();
     if (role && [ROLES.ADMIN, ROLES.USER_EDITOR, ROLES.USER].includes(role)) {
       user.role = role;
     }
+    if (isSuperAdmin !== undefined && user.email !== DEFAULT_ADMIN_EMAIL) {
+      user.isSuperAdmin = Boolean(isSuperAdmin);
+    }
+    if (isActive !== undefined) user.isActive = Boolean(isActive);
+    if (mustChangePassword !== undefined) user.mustChangePassword = Boolean(mustChangePassword);
+    if (passwordExpiryDays !== undefined) user.passwordExpiryDays = Number(passwordExpiryDays) || 90;
+    if (permissions && typeof permissions === 'object') {
+      user.permissions = { ...User.DEFAULT_PERMISSIONS, ...(user.permissions || {}), ...permissions };
+      user.markModified('permissions');
+    }
 
-    const isAll = Boolean(allMachines || user.role === ROLES.ADMIN);
+    const isAll = Boolean(allMachines || user.role === ROLES.ADMIN || user.isSuperAdmin);
     user.allMachines = isAll;
     user.assignedMachines = isAll
       ? []
@@ -108,7 +156,7 @@ const updateUser = async (req, res) => {
       req,
       action: 'UPDATE_USER',
       target: user.email,
-      details: `Updated permissions for ${user.email} (role: ${user.role}, ${user.allMachines ? 'all machines' : `${user.assignedMachines.length} machines`})`,
+      details: `Updated permissions for ${user.email} (role: ${user.role}, active: ${user.isActive})`,
     });
 
     return res.status(200).json({
@@ -116,7 +164,13 @@ const updateUser = async (req, res) => {
       user: {
         id: user._id,
         email: user.email,
+        username: user.username,
         role: user.role,
+        isSuperAdmin: user.isSuperAdmin,
+        isActive: user.isActive,
+        mustChangePassword: user.mustChangePassword,
+        passwordExpiryDays: user.passwordExpiryDays,
+        permissions: user.permissions,
         assignedMachines: user.assignedMachines,
         allMachines: user.allMachines,
       },

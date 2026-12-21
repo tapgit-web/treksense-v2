@@ -34,6 +34,19 @@ const userLogSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    sequence: {
+      type: Number,
+      default: 0,
+      index: true,
+    },
+    previousHash: {
+      type: String,
+      default: 'GENESIS',
+    },
+    entryHash: {
+      type: String,
+      default: '',
+    },
     timestamp: {
       type: Date,
       default: Date.now,

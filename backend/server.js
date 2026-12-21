@@ -70,6 +70,10 @@ app.get('/api/health', async (req, res) => {
 // Mount Routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/admin/users', require('./routes/userRoutes'));
+app.use('/api/compliance', require('./routes/complianceRoutes'));
+app.use('/api/reports', require('./routes/reportRoutes'));
+app.use('/api/notifications', require('./routes/notificationRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api', require('./routes/telemetryRoutes'));
 app.use('/api/machines', require('./routes/machineRoutes'));
 app.use('/', require('./routes/telemetryRoutes')); // Backwards compatibility for root /:machineId/read.json

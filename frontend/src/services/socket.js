@@ -123,6 +123,17 @@ export const subscribeToMachineUpdates = (callback) => {
   };
 };
 
+export const onTelemetryUpdate = (callback) => {
+  if (typeof callback !== 'function') return () => {};
+  const s = getSocket();
+  s.on('telemetry_update', callback);
+  return () => {
+    s.off('telemetry_update', callback);
+  };
+};
+
+export const onAlertTriggered = subscribeToAlerts;
+
 export const disconnectSocket = () => {
   if (socket) {
     socket.disconnect();
